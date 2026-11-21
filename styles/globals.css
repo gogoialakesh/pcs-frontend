@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap');
+
+@layer base {
+  :root {
+    --color-brand: #1d4ed8;
+    --color-brand-dark: #1e3a8a;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Keep anchored sections clear of the sticky navbar */
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-brand-900;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans antialiased;
+  }
+
+  /* Prevent layout jitter on scrollbar */
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl transition-all duration-200 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-6 py-3 bg-white hover:bg-slate-50 text-brand-700 font-semibold rounded-xl border border-slate-200 transition-all duration-200 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center px-4 py-2 text-slate-600 hover:text-brand-600 hover:bg-brand-50 font-medium rounded-lg transition-all duration-200;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 text-sm;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl shadow-card border border-slate-100 overflow-hidden;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-success-500/10 text-success-600;
+  }
+
+  .badge-warning {
+    @apply badge bg-warning-500/10 text-warning-600;
+  }
+
+  .badge-danger {
+    @apply badge bg-danger-500/10 text-danger-600;
+  }
+
+  .badge-brand {
+    @apply badge bg-brand-100 text-brand-700;
+  }
+
+  .section-title {
+    @apply text-3xl font-bold text-slate-900 font-display;
+  }
+
+  .section-subtitle {
+    @apply text-lg text-slate-500 mt-2;
+  }
+
+  /* Long-form policy text (Terms, Privacy) */
+  .legal-content h2 {
+    @apply text-2xl font-bold text-slate-900 font-display mt-12 mb-4;
+  }
+  .legal-content h3 {
+    @apply text-lg font-semibold text-slate-900 mt-6 mb-2;
+  }
+  .legal-content p {
+    @apply text-slate-600 leading-relaxed mb-4;
+  }
+  .legal-content ul {
+    @apply list-disc pl-6 mb-4 space-y-2 text-slate-600 leading-relaxed marker:text-brand-400;
+  }
+  .legal-content a {
+    @apply text-brand-600 font-medium underline underline-offset-2 hover:text-brand-700;
+  }
+  .legal-content strong {
+    @apply text-slate-800 font-semibold;
+  }
+
+  /* Prevent text selection on video player area */
+  .video-player-container {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+  }
+
+  /* Watermark layer — always on top of video */
+  .video-watermark {
+    @apply pointer-events-none absolute text-white/50 text-xs font-mono leading-relaxed;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    z-index: 10;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
