@@ -19,7 +19,7 @@ export default function AdminTeachersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
   // Login details for the teacher just created — shown once, never stored.
-  const [created, setCreated] = useState<{ email: string; temporaryPassword: string } | null>(null);
+  const [created, setCreated] = useState<{ email: string; temporaryPassword: string; emailSent?: boolean } | null>(null);
 
   const loadTeachers = async () => {
     try {
@@ -70,8 +70,16 @@ export default function AdminTeachersPage() {
         qualification: formData.qualification.trim() || undefined,
         specialization: formData.specialization.split(',').map((s) => s.trim()).filter(Boolean),
       });
-      setCreated({ email: res.data.data.user.email, temporaryPassword: res.data.data.temporaryPassword });
-      toast.success('Teacher account created');
+      setCreated({
+        email: res.data.data.user.email,
+        temporaryPassword: res.data.data.temporaryPassword,
+        emailSent: res.data.data.emailSent,
+      });
+      toast.success(
+        res.data.data.emailSent
+          ? 'Teacher account created and credentials emailed'
+          : 'Teacher account created (share login details manually)',
+      );
       loadTeachers();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -198,7 +206,9 @@ export default function AdminTeachersPage() {
             {created ? (
               <div className="p-6 space-y-4">
                 <p className="text-sm text-slate-600">
-                  Share these login details with the teacher. The password is shown only once — copy it now.
+                  {created.emailSent
+                    ? `Login credentials and the portal URL have been emailed to ${created.email}. The temporary password is shown here once as a backup.`
+                    : 'Automatic email delivery was unavailable — share these login details with the teacher. The password is shown only once.'}
                 </p>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-sm font-mono">
                   <div><span className="text-slate-500">Email:</span> {created.email}</div>
@@ -239,7 +249,7 @@ export default function AdminTeachersPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Subjects</label>
                   <input type="text" className="input-field" placeholder="E.g., Polity, Governance (comma separated)" value={formData.specialization} onChange={(e) => setFormData({ ...formData, specialization: e.target.value })} />
                 </div>
-                <p className="text-xs text-slate-400">A temporary password is generated for the account and shown after you create it.</p>
+                <p className="text-xs text-slate-400">A temporary password is generated and emailed to the teacher with the login URL.</p>
                 <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
                   <button type="button" onClick={closeModal} className="btn-secondary">Cancel</button>
                   <button type="submit" disabled={submitting} className="btn-primary">
