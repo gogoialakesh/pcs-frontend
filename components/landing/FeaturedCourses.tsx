@@ -91,7 +91,7 @@ export default function FeaturedCourses() {
                     </>
                   )}
                 </div>
-                <Link href={`/courses/${c.id}`} className="btn-primary w-full text-sm inline-flex items-center justify-center gap-1.5">
+                <Link href={`/courses/view?id=${c.id}`} className="btn-primary w-full text-sm inline-flex items-center justify-center gap-1.5">
                   View Course <ArrowRight size={14} />
                 </Link>
               </div>

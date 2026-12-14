@@ -112,7 +112,7 @@ export default function StudentLiveDashboard() {
               <div className="text-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-slate-100">
                 <Monitor size={48} className="mx-auto text-slate-300 mb-3" />
                 <h4 className="text-slate-900 font-medium mb-1">No Classes Right Now</h4>
-                <p className="text-sm">You don't have any upcoming live classes for your enrolled courses.</p>
+                <p className="text-sm">You don&apos;t have any upcoming live classes for your enrolled courses.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

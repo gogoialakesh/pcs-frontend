@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Circle, ChevronDown, ChevronRight, Download, FileText, Lock } from 'lucide-react';
 import StudentLayout from '@/components/layout/StudentLayout';
@@ -11,7 +12,8 @@ import { formatDateTime, formatDuration, getErrorMessage, getErrorCode } from '@
 import { openMaterial, formatFileSize } from '@/lib/materials';
 import toast from 'react-hot-toast';
 
-export default function StudentLearn({ params }: { params: { id: string } }) {
+function StudentLearn() {
+  const courseId = useSearchParams().get('id') ?? '';
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,8 +23,9 @@ export default function StudentLearn({ params }: { params: { id: string } }) {
   const [materials, setMaterials] = useState<any[]>([]);
 
   const loadCourse = async () => {
+    if (!courseId) return setLoading(false); // no ?id= → "Course not found"
     try {
-      const res = await api.get(`/student/courses/${params.id}/learn`);
+      const res = await api.get(`/student/courses/${courseId}/learn`);
       setCourse(res.data.data);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -34,7 +37,7 @@ export default function StudentLearn({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     loadCourse();
-  }, [params.id]);
+  }, [courseId]);
 
   const lessons = useMemo(
     () => course?.subjects.flatMap((s: any) => s.modules.flatMap((m: any) => m.lessons)) || [],
@@ -52,8 +55,8 @@ export default function StudentLearn({ params }: { params: { id: string } }) {
   // Where the open class sits in the course: Subject › Module
   const activePath = useMemo(() => {
     for (const subject of course?.subjects || []) {
-      for (const module of subject.modules) {
-        if (module.lessons.some((l: any) => l.id === activeLessonId)) return { subject: subject.title, module: module.title };
+      for (const mod of subject.modules) {
+        if (mod.lessons.some((l: any) => l.id === activeLessonId)) return { subject: subject.title, module: mod.title };
       }
     }
     return null;
@@ -90,7 +93,7 @@ export default function StudentLearn({ params }: { params: { id: string } }) {
           <p className="text-slate-600 mb-4">{error || 'Course not found.'}</p>
           <div className="flex flex-wrap justify-center gap-3">
             {notEnrolled && (
-              <Link href={`/courses/${params.id}/checkout`} className="btn-primary inline-flex">Buy this course</Link>
+              <Link href={`/courses/checkout?id=${courseId}`} className="btn-primary inline-flex">Buy this course</Link>
             )}
             <Link href="/dashboard/student/courses" className="btn-secondary inline-flex">Back to My Courses</Link>
           </div>
@@ -257,5 +260,14 @@ export default function StudentLearn({ params }: { params: { id: string } }) {
         </div>
       </div>
     </StudentLayout>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary for static prerendering
+export default function StudentLearnPage() {
+  return (
+    <Suspense>
+      <StudentLearn />
+    </Suspense>
   );
 }

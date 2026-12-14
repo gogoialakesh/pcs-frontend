@@ -45,6 +45,43 @@ export default function SecureVideoPlayer({ videoId, coursePreviewId, className 
   const [activeHeight, setActiveHeight] = useState<number | null>(null);
   const [showQuality, setShowQuality] = useState(false);
 
+  // Waiting for data: shown after a short delay so brief hiccups don't flash,
+  // with a reassuring note if it goes on. (The delay is usually the storage
+  // server, not the viewer's internet, so the note doesn't blame their connection.)
+  const [buffering, setBuffering] = useState(false);
+  const [slowConnection, setSlowConnection] = useState(false);
+  const bufferTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearBufferTimers = () => {
+    bufferTimers.current.forEach(clearTimeout);
+    bufferTimers.current = [];
+  };
+  const startBuffering = () => {
+    if (bufferTimers.current.length) return;
+    bufferTimers.current = [
+      setTimeout(() => setBuffering(true), 400),
+      setTimeout(() => setSlowConnection(true), 5000),
+    ];
+  };
+  const stopBuffering = () => {
+    clearBufferTimers();
+    setBuffering(false);
+    setSlowConnection(false);
+  };
+  useEffect(() => clearBufferTimers, []);
+
+  // Autoplay only begins once the browser thinks the whole video can play without
+  // stopping, which on a slow connection can take minutes. Start as soon as there
+  // is something to show instead; stalls then show the loading overlay.
+  const autoStartedRef = useRef(false);
+  useEffect(() => { autoStartedRef.current = false; }, [playback]);
+  const startWhenReady = () => {
+    stopBuffering();
+    const video = videoRef.current;
+    if (autoStartedRef.current || !video) return;
+    autoStartedRef.current = true;
+    if (video.paused) video.play().catch(() => { /* blocked by the browser: the play button still works */ });
+  };
+
   // 1. Authorize playback — the backend checks entitlement, device and concurrency
   useEffect(() => {
     let isMounted = true;
@@ -221,14 +258,39 @@ export default function SecureVideoPlayer({ videoId, coursePreviewId, className 
         className="absolute inset-0 w-full h-full object-contain"
         controls
         controlsList="nodownload"
+        preload="auto"
         onContextMenu={(e) => e.preventDefault()}
-        onEnded={() => onEnded?.()}
-        onError={handleMediaError}
+        onEnded={() => { stopBuffering(); onEnded?.(); }}
+        onError={() => { stopBuffering(); handleMediaError(); }}
+        onLoadStart={startBuffering}
+        onWaiting={startBuffering}
+        onSeeking={startBuffering}
+        // A seek within the loaded range fires no waiting/canplay/playing, only seeked.
+        onSeeked={stopBuffering}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (!v.paused && !v.seeking && v.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && bufferTimers.current.length) stopBuffering();
+        }}
+        onCanPlay={startWhenReady}
+        onPlaying={stopBuffering}
+        onPause={stopBuffering}
         playsInline
         autoPlay
       >
         Your browser does not support HTML video.
       </video>
+
+      {buffering && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/40 pointer-events-none" role="status" aria-live="polite">
+          <Loader2 size={36} className="animate-spin text-white" />
+          <p className="text-sm font-medium text-white">Loading video…</p>
+          {slowConnection && (
+            <p className="text-xs text-white/80 max-w-xs text-center px-4">
+              This is taking a little longer than usual. The video will continue as soon as enough of it has loaded.
+            </p>
+          )}
+        </div>
+      )}
 
       {levels.length > 1 && (
         <div className="absolute top-3 left-3 z-20">

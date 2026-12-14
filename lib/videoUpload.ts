@@ -1,20 +1,28 @@
 import * as tus from 'tus-js-client';
 import api, { tokenStore, getDeviceId } from './api';
+import { CompressProgress, discardCompressedVideo, findCompressedVideo, prepareVideoForUpload } from './videoCompress';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 /** Cloudflare Stream re-encodes, so it accepts most source formats. */
 export const VIDEO_ACCEPT = '.mp4,.mov,.m4v,.mkv,.webm,.avi,.mpg,.mpeg,.mts,.m2ts';
-/** R2 plays the file as uploaded, so only formats every browser plays natively. */
-export const R2_VIDEO_ACCEPT = '.mp4,.m4v,.webm,video/mp4,video/webm';
+/** R2: the browser converts uploads to a streamable MP4 first, so phone recordings (MOV/HEVC) are fine too. */
+export const R2_VIDEO_ACCEPT = '.mp4,.m4v,.mov,.mkv,.webm,video/mp4,video/webm,video/quicktime';
+/** What R2 can store when the browser could not convert the file. */
+const R2_PLAYABLE_TYPES = /\.(mp4|m4v|webm)$/i;
 
 export type VideoUploadProvider = 'r2' | 'cloudflare_stream';
 
 /** Cloudflare Stream: chunks must be multiples of 256 KiB, at least 5 MB; 50 MB is its recommendation. */
 const CHUNK_SIZE = 50 * 1024 * 1024;
 
-/** R2: parts sent in parallel, and presigned part URLs requested per batch. */
-const R2_CONCURRENCY = 4;
+/**
+ * R2: parts sent in parallel, and presigned part URLs requested per batch.
+ * The R2 endpoint speaks HTTP/1.1, so each part gets its own connection; 6 is
+ * the browser's per-host limit. One connection to R2 is much slower than
+ * several, which is why parts are small (see R2_MIN_PART_BYTES on the server).
+ */
+const R2_CONCURRENCY = 6;
 const R2_URL_BATCH = 20;
 const R2_RETRY_DELAYS = [1000, 3000, 7000, 15000];
 
@@ -32,8 +40,15 @@ interface UploadOptions {
   /** The lesson's interrupted upload to continue, if this is the same file. */
   resumeVideoId?: string;
   onProgress?: (p: UploadProgress) => void;
+  /** R2 only: progress of converting the video to a streamable MP4 before the upload. */
+  onCompressProgress?: (p: CompressProgress) => void;
+  /** R2 only: the file that will actually be uploaded, once known. */
+  onPrepared?: (info: { originalSize: number; uploadSize: number; compressed: boolean; skippedReason?: string }) => void;
   signal?: AbortSignal;
 }
+
+/** Identifies the admin's chosen file, for reusing its compressed copy on resume. */
+const compressKey = (lessonId: string, file: File) => `${lessonId}:${file.name}:${file.size}:${file.lastModified}`;
 
 let providerPromise: Promise<VideoUploadProvider> | null = null;
 
@@ -51,7 +66,11 @@ export function getVideoUploadProvider(): Promise<VideoUploadProvider> {
 
 /** True if this browser holds an interrupted upload of this exact file for the lesson. */
 export async function hasResumableUpload(lessonId: string, file: File): Promise<boolean> {
-  if ((await getVideoUploadProvider()) === 'r2') return !!readR2Resume(lessonId, file);
+  if ((await getVideoUploadProvider()) === 'r2') {
+    // The upload was of the compressed copy, if one was made.
+    const compressed = await findCompressedVideo(compressKey(lessonId, file), file);
+    return !!readR2Resume(lessonId, compressed ?? file);
+  }
   const upload = new tus.Upload(file, { endpoint: `${API_BASE}/videos/lessons/${lessonId}/tus` });
   return (await upload.findPreviousUploads()).length > 0;
 }
@@ -63,8 +82,23 @@ export async function hasResumableUpload(lessonId: string, file: File): Promise<
  * Resolves with the video id once the file is uploaded.
  */
 export async function uploadLessonVideo(lessonId: string, file: File, opts: UploadOptions): Promise<string> {
-  if ((await getVideoUploadProvider()) === 'r2') return uploadToR2(lessonId, file, opts);
-  return uploadToStream(lessonId, file, opts);
+  if ((await getVideoUploadProvider()) !== 'r2') return uploadToStream(lessonId, file, opts);
+
+  // R2 serves the file as is, so first make it light enough to stream.
+  const key = compressKey(lessonId, file);
+  const prepared = await prepareVideoForUpload(file, { cacheKey: key, onProgress: opts.onCompressProgress, signal: opts.signal });
+  if (!prepared.compressed && !R2_PLAYABLE_TYPES.test(file.name)) {
+    throw new Error(`${prepared.skippedReason ?? 'This video could not be converted.'} Or export it as an MP4 (H.264) and upload that.`);
+  }
+  opts.onPrepared?.({
+    originalSize: file.size,
+    uploadSize: prepared.file.size,
+    compressed: prepared.compressed,
+    skippedReason: prepared.skippedReason,
+  });
+  const videoId = await uploadToR2(lessonId, prepared.file, opts);
+  if (prepared.compressed) await discardCompressedVideo(key);
+  return videoId;
 }
 
 // ── R2: multipart upload, one presigned PUT per part ─────────

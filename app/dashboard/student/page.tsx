@@ -184,7 +184,7 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                       <Link
-                        href={`/dashboard/student/courses/${e.course.id}`}
+                        href={`/dashboard/student/courses/view?id=${e.course.id}`}
                         className="btn-ghost text-xs py-1.5"
                       >
                         Continue <ChevronRight size={14} />
@@ -230,7 +230,7 @@ export default function StudentDashboard() {
                           </div>
                         </div>
                         <Link
-                          href={`/dashboard/student/live/${cls.id}`}
+                          href="/dashboard/student/live"
                           className="btn-primary text-xs px-4 py-2"
                         >
                           Join

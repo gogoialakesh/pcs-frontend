@@ -103,13 +103,13 @@ export default function NotificationBell({ userId }: { userId?: string }) {
               <p className="text-sm text-slate-500 text-center py-8">Loading...</p>
             ) : failed ? (
               <div className="text-center py-8">
-                <p className="text-sm text-slate-500 mb-2">Couldn't load notifications.</p>
+                <p className="text-sm text-slate-500 mb-2">Couldn&apos;t load notifications.</p>
                 <button onClick={load} className="text-sm text-brand-600 hover:text-brand-700 font-medium">Try again</button>
               </div>
             ) : items.length === 0 ? (
               <div className="text-center py-8 px-4">
                 <Bell size={24} className="mx-auto text-slate-300 mb-2" />
-                <p className="text-sm text-slate-500">You're all caught up.</p>
+                <p className="text-sm text-slate-500">You&apos;re all caught up.</p>
               </div>
             ) : (
               <ul className="divide-y divide-slate-50">

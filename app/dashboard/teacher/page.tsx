@@ -59,7 +59,7 @@ export default function TeacherDashboard() {
             <div>
               <h1 className="text-3xl font-bold font-display mb-2">Welcome back, {name}!</h1>
               <p className="text-slate-300 max-w-xl">
-                Ready for today's classes? You have {upcomingLiveClasses?.length || 0} live sessions scheduled.
+                Ready for today&apos;s classes? You have {upcomingLiveClasses?.length || 0} live sessions scheduled.
               </p>
             </div>
             <div className="flex gap-3">

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { BookOpen, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -12,14 +13,16 @@ import { getErrorMessage, mediaUrl } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import CourseTypeBadge from '@/components/course/CourseTypeBadge';
 
-export default function AdminCourseDetails({ params }: { params: { id: string } }) {
+function AdminCourseDetails() {
+  const courseId = useSearchParams().get('id') ?? '';
   const [course, setCourse] = useState<any>(null);
   const [teachers, setTeachers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
   const loadCourse = async () => {
+    if (!courseId) return setLoading(false); // no ?id= → "Course not found"
     try {
-      const res = await api.get(`/courses/${params.id}/admin`);
+      const res = await api.get(`/courses/${courseId}/admin`);
       setCourse(res.data.data);
     } catch (error) {
       console.error('Failed to load course:', error);
@@ -31,7 +34,7 @@ export default function AdminCourseDetails({ params }: { params: { id: string } 
 
   useEffect(() => {
     loadCourse();
-  }, [params.id]);
+  }, [courseId]);
 
   useEffect(() => {
     api.get('/users?role=TEACHER&limit=100')
@@ -41,7 +44,7 @@ export default function AdminCourseDetails({ params }: { params: { id: string } 
 
   const togglePublish = async () => {
     try {
-      await api.patch(`/courses/${params.id}`, { isPublished: !course.isPublished });
+      await api.patch(`/courses/${courseId}`, { isPublished: !course.isPublished });
       toast.success(`Course ${course.isPublished ? 'Unpublished' : 'Published'} successfully`);
       loadCourse();
     } catch (error) {
@@ -118,5 +121,14 @@ export default function AdminCourseDetails({ params }: { params: { id: string } 
 
       </div>
     </AdminLayout>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary for static prerendering
+export default function AdminCourseDetailsPage() {
+  return (
+    <Suspense>
+      <AdminCourseDetails />
+    </Suspense>
   );
 }

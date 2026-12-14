@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, CheckCircle2, Lock, ArrowRight, BookOpen, Clock, AlertTriangle } from 'lucide-react';
 import Cookies from 'js-cookie';
 import api from '@/lib/api';
@@ -25,8 +25,8 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-export default function CheckoutPage() {
-  const params = useParams();
+function Checkout() {
+  const courseId = useSearchParams().get('id') ?? '';
   const router = useRouter();
   
   const [course, setCourse] = useState<any>(null);
@@ -36,14 +36,18 @@ export default function CheckoutPage() {
   const [method, setMethod] = useState<Method>('razorpay');
 
   useEffect(() => {
+    if (!courseId) {
+      router.replace('/courses');
+      return;
+    }
     // Buying needs an account — come back here after signing in.
     if (!Cookies.get('refresh_token')) {
-      router.replace(`/auth/login?redirect=${encodeURIComponent(`/courses/${params.id}/checkout`)}`);
+      router.replace(`/auth/login?redirect=${encodeURIComponent(`/courses/checkout?id=${courseId}`)}`);
       return;
     }
     const fetchCourse = async () => {
       try {
-        const res = await api.get(`/courses/public/${params.id}`);
+        const res = await api.get(`/courses/public/${courseId}`);
         setCourse(res.data.data);
       } catch (error) {
         toast.error('Failed to load course details');
@@ -52,18 +56,18 @@ export default function CheckoutPage() {
         setLoading(false);
       }
     };
-    if (params.id) fetchCourse();
+    if (courseId) fetchCourse();
     api.get('/payments/config')
       .then((res) => {
         setConfig(res.data.data);
         if (!res.data.data.razorpay && res.data.data.mock) setMethod('mock');
       })
       .catch(() => setConfig({ razorpay: false, mock: false }));
-  }, [params.id, router]);
+  }, [courseId, router]);
 
   const openCourse = (message: string) => {
     toast.success(message, { id: 'payment' });
-    router.push(`/dashboard/student/courses/${params.id}`);
+    router.push(`/dashboard/student/courses/view?id=${courseId}`);
   };
 
   /** Shared error handling: an existing enrollment just opens the course. */
@@ -80,7 +84,7 @@ export default function CheckoutPage() {
     setProcessing(true);
     toast.loading('Preparing secure payment...', { id: 'payment' });
     try {
-      const { data: { data: order } } = await api.post('/payments/create-order', { courseId: params.id });
+      const { data: { data: order } } = await api.post('/payments/create-order', { courseId });
       if (order.free) {
         openCourse('Enrolled! Opening your course…');
         return;
@@ -129,7 +133,7 @@ export default function CheckoutPage() {
     try {
       setProcessing(true);
       toast.loading('Processing test payment...', { id: 'payment' });
-      await api.post('/payments/mock-purchase', { courseId: params.id });
+      await api.post('/payments/mock-purchase', { courseId });
       openCourse('Enrolled! Opening your course…');
     } catch (error) {
       handleError(error);
@@ -291,5 +295,14 @@ export default function CheckoutPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary for static prerendering
+export default function CheckoutPage() {
+  return (
+    <Suspense>
+      <Checkout />
+    </Suspense>
   );
 }

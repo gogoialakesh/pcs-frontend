@@ -45,7 +45,7 @@ export default function AdminMaterials() {
       <div className="max-w-7xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 font-display">Study Materials</h1>
-          <p className="text-slate-500 mt-1">Files uploaded to lessons. Upload new materials from a course's curriculum.</p>
+          <p className="text-slate-500 mt-1">Files uploaded to lessons. Upload new materials from a course&apos;s curriculum.</p>
         </div>
 
         <div className="card">

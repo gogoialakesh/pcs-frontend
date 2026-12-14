@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FeaturedCourses from '@/components/landing/FeaturedCourses';
+import InstituteBanner from '@/components/landing/InstituteBanner';
 import { BRAND } from '@/lib/brand';
 import {
   BookOpen, Video, Award, ArrowRight, Star, Play,
@@ -123,6 +124,9 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen">
       <Navbar />
+
+      {/* ── Institute banner: posters and team photos, auto-sliding ── */}
+      <InstituteBanner />
 
       {/* ── Hero ────────────────────────────────────────────── */}
       <section className="bg-hero-gradient min-h-[calc(100vh-5rem)] flex items-center relative overflow-hidden">

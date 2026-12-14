@@ -1,0 +1,17 @@
+# Environment / Secrets
+.env
+.env.*
+!.env.local.example
+
+# Node / Next.js
+node_modules/
+npm-debug.log*
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Logs & OS
+logs/
+*.log
+.DS_Store

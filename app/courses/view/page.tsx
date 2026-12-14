@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { PlayCircle, Clock, BookOpen, Check, Star, Users, Calendar, ArrowRight, Lock } from 'lucide-react';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
@@ -11,8 +11,8 @@ import Navbar from '@/components/layout/Navbar';
 import SecureVideoPlayer from '@/components/video/SecureVideoPlayer';
 import Footer from '@/components/layout/Footer';
 
-export default function PublicCoursePage() {
-  const params = useParams();
+function PublicCourse() {
+  const courseId = useSearchParams().get('id') ?? '';
   const router = useRouter();
   
   const [course, setCourse] = useState<any>(null);
@@ -26,14 +26,14 @@ export default function PublicCoursePage() {
     if (!Cookies.get('refresh_token')) return;
     setSignedIn(true);
     api.get('/courses/my/enrolled')
-      .then((res) => setEnrolled((res.data.data || []).some((e: any) => e.course.id === params.id)))
+      .then((res) => setEnrolled((res.data.data || []).some((e: any) => e.course.id === courseId)))
       .catch(() => {});
-  }, [params.id]);
+  }, [courseId]);
 
   useEffect(() => {
     const fetchCourse = async () => {
       try {
-        const res = await api.get(`/courses/public/${params.id}`);
+        const res = await api.get(`/courses/public/${courseId}`);
         setCourse(res.data.data);
       } catch (error) {
         console.error('Failed to load course details:', error);
@@ -41,8 +41,9 @@ export default function PublicCoursePage() {
         setLoading(false);
       }
     };
-    if (params.id) fetchCourse();
-  }, [params.id]);
+    if (courseId) fetchCourse();
+    else setLoading(false); // no ?id= → "Course not found"
+  }, [courseId]);
 
   if (loading) {
     return (
@@ -75,7 +76,7 @@ export default function PublicCoursePage() {
   const lessonCount = (course.subjects || []).reduce(
     (n: number, s: any) => n + s.modules.reduce((m: number, mod: any) => m + mod.lessons.length, 0), 0,
   );
-  const checkoutHref = `/courses/${course.id}/checkout`;
+  const checkoutHref = `/courses/checkout?id=${course.id}`;
   const enrollHref = signedIn ? checkoutHref : `/auth/login?redirect=${encodeURIComponent(checkoutHref)}`;
 
   return (
@@ -142,7 +143,7 @@ export default function PublicCoursePage() {
                   
                   {enrolled ? (
                     <Link
-                      href={`/dashboard/student/courses/${course.id}`}
+                      href={`/dashboard/student/courses/view?id=${course.id}`}
                       className="flex w-full btn-primary py-4 text-lg justify-center items-center gap-2"
                     >
                       <Check size={20} /> You&apos;re enrolled — Go to course
@@ -235,5 +236,14 @@ export default function PublicCoursePage() {
       
       <Footer />
     </div>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary for static prerendering
+export default function PublicCoursePage() {
+  return (
+    <Suspense>
+      <PublicCourse />
+    </Suspense>
   );
 }

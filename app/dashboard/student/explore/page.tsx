@@ -23,7 +23,7 @@ export default function ExploreCourses() {
         </div>
         <CourseCatalog
           enrolledIds={enrolledIds}
-          courseHref={(course, enrolled) => (enrolled ? `/dashboard/student/courses/${course.id}` : `/courses/${course.id}`)}
+          courseHref={(course, enrolled) => (enrolled ? `/dashboard/student/courses/view?id=${course.id}` : `/courses/view?id=${course.id}`)}
         />
       </div>
     </StudentLayout>

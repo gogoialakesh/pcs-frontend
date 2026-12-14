@@ -106,7 +106,7 @@ export default function AdminCoursesPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 font-display">Courses</h1>
-            <p className="text-slate-500 mt-1">Manage your platform's courses and curriculums</p>
+            <p className="text-slate-500 mt-1">Manage your platform&apos;s courses and curriculums</p>
           </div>
           <button onClick={() => setIsModalOpen(true)} className="btn-primary text-sm px-4 py-2.5">
             <Plus size={16} className="mr-2" />
@@ -224,7 +224,7 @@ export default function AdminCoursesPage() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Link href={`/dashboard/admin/courses/${course.id}`} className="text-brand-600 hover:text-brand-700 text-sm font-medium flex items-center justify-end gap-1">
+                        <Link href={`/dashboard/admin/courses/view?id=${course.id}`} className="text-brand-600 hover:text-brand-700 text-sm font-medium flex items-center justify-end gap-1">
                           <Edit size={14} />
                           Manage
                         </Link>

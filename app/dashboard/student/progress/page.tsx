@@ -27,7 +27,7 @@ export default function StudentProgress() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 font-display">My Progress</h1>
           <p className="text-slate-500 mt-1">
-            Lessons count as complete once you've watched the video or attended the live class.
+            Lessons count as complete once you&apos;ve watched the video or attended the live class.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export default function StudentProgress() {
                     <li key={c.course.id} className="p-6">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                         <div className="min-w-0">
-                          <Link href={`/dashboard/student/courses/${c.course.id}`} className="font-medium text-slate-900 hover:text-brand-600">
+                          <Link href={`/dashboard/student/courses/view?id=${c.course.id}`} className="font-medium text-slate-900 hover:text-brand-600">
                             {c.course.title}
                           </Link>
                           <div className="text-xs text-slate-500 mt-0.5">

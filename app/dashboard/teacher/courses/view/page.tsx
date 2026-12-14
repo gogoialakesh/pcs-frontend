@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import TeacherLayout from '@/components/layout/TeacherLayout';
@@ -10,13 +11,15 @@ import { getErrorMessage, mediaUrl } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import CourseTypeBadge from '@/components/course/CourseTypeBadge';
 
-export default function TeacherCourseContent({ params }: { params: { id: string } }) {
+function TeacherCourseContent() {
+  const courseId = useSearchParams().get('id') ?? '';
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const loadCourse = async () => {
+    if (!courseId) return setLoading(false); // no ?id= → "Course not found"
     try {
-      const res = await api.get(`/teacher/courses/${params.id}/content`);
+      const res = await api.get(`/teacher/courses/${courseId}/content`);
       setCourse(res.data.data);
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -27,7 +30,7 @@ export default function TeacherCourseContent({ params }: { params: { id: string 
 
   useEffect(() => {
     loadCourse();
-  }, [params.id]);
+  }, [courseId]);
 
   if (loading) {
     return (
@@ -84,5 +87,14 @@ export default function TeacherCourseContent({ params }: { params: { id: string 
         <CurriculumEditor key={course.id} course={course} onChanged={loadCourse} />
       </div>
     </TeacherLayout>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary for static prerendering
+export default function TeacherCourseContentPage() {
+  return (
+    <Suspense>
+      <TeacherCourseContent />
+    </Suspense>
   );
 }

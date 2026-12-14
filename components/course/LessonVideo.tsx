@@ -9,6 +9,7 @@ import {
   uploadLessonVideo, hasResumableUpload, getVideoUploadProvider, VIDEO_ACCEPT, R2_VIDEO_ACCEPT,
   UploadProgress, VideoUploadProvider, formatDuration,
 } from '@/lib/videoUpload';
+import type { CompressProgress } from '@/lib/videoCompress';
 import SecureVideoPlayer from '@/components/video/SecureVideoPlayer';
 import toast from 'react-hot-toast';
 
@@ -71,6 +72,10 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
   const [title, setTitle] = useState(existing?.title || lesson.title || '');
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
+  // R2: the video is first converted to a light, streamable MP4 in this browser.
+  const [phase, setPhase] = useState<'compressing' | 'uploading' | null>(null);
+  const [compress, setCompress] = useState<CompressProgress | null>(null);
+  const [prepared, setPrepared] = useState<{ originalSize: number; uploadSize: number; compressed: boolean; skippedReason?: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   // An interrupted upload continues when the same file is chosen in the same browser.
   const [canResume, setCanResume] = useState(false);
@@ -95,7 +100,11 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
 
     abortRef.current = new AbortController();
     setUploading(true);
-    setProgress({ uploadedBytes: 0, totalBytes: file.size, bytesPerSecond: 0 });
+    setPrepared(null);
+    setCompress(null);
+    setProgress(null);
+    setPhase(isR2 ? 'compressing' : 'uploading');
+    if (!isR2) setProgress({ uploadedBytes: 0, totalBytes: file.size, bytesPerSecond: 0 });
     try {
       await uploadLessonVideo(lesson.id, file, {
         title: title.trim(),
@@ -103,6 +112,12 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
         replace: !!existing,
         resumeVideoId: canResume ? existing.id : undefined,
         onProgress: setProgress,
+        onCompressProgress: setCompress,
+        onPrepared: (info) => {
+          setPrepared(info);
+          setPhase('uploading');
+          setProgress({ uploadedBytes: 0, totalBytes: info.uploadSize, bytesPerSecond: 0 });
+        },
         signal: abortRef.current.signal,
       });
       toast.success(isR2 ? 'Upload complete — the video is ready to play' : 'Upload complete — the video is now being processed');
@@ -116,8 +131,11 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
       }
     } finally {
       setUploading(false);
+      setPhase(null);
     }
   };
+
+  const compressPct = compress ? Math.floor(compress.progress * 100) : 0;
 
   const pct = progress ? Math.floor((progress.uploadedBytes / progress.totalBytes) * 100) : 0;
   const eta = progress && progress.bytesPerSecond > 0
@@ -147,7 +165,7 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
             />
             <p className="text-xs text-slate-400 mt-1">
               {isR2
-                ? 'Upload an MP4 (H.264 video, AAC audio) or WebM file — students watch exactly this file, so export it at the quality you want them to see.'
+                ? 'Upload the original recording (MP4, MOV…). Your browser first converts it to a light 720p MP4, so it uploads faster and students can watch smoothly on slower connections.'
                 : 'Upload the original, best-quality file (MP4, MOV, MKV, WebM…). Students get adaptive quality up to 1080p.'}
               {' '}Large files upload in resumable pieces — you can pause and continue later.
             </p>
@@ -171,7 +189,31 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
             <input type="text" className="input-field" value={title} disabled={uploading || canResume} onChange={(e) => setTitle(e.target.value)} required />
           </div>
 
-          {progress && (
+          {phase === 'compressing' && (
+            <div>
+              <div className="flex justify-between text-xs text-slate-600 mb-1">
+                <span>Optimizing for streaming…</span>
+                <span>
+                  {compressPct}%
+                  {compress && compress.durationSeconds > 0 && ` · ${formatDuration(compress.processedSeconds) || '0:00'} of ${formatDuration(compress.durationSeconds)}`}
+                </span>
+              </div>
+              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-amber-500 transition-all" style={{ width: `${compressPct}%` }} />
+              </div>
+              <p className="text-xs text-slate-500 mt-1">Converting to 720p in this browser. Keep this tab open; the upload starts right after.</p>
+            </div>
+          )}
+
+          {prepared && phase === 'uploading' && (
+            <p className={`text-xs rounded-lg px-2.5 py-2 ${prepared.compressed ? 'bg-green-50 text-green-700' : 'bg-slate-50 text-slate-600'}`}>
+              {prepared.compressed
+                ? `Optimized for streaming: ${formatFileSize(prepared.originalSize)} → ${formatFileSize(prepared.uploadSize)}`
+                : `${prepared.skippedReason ?? ''} Uploading the original file.`}
+            </p>
+          )}
+
+          {progress && phase !== 'compressing' && (
             <div>
               <div className="flex justify-between text-xs text-slate-600 mb-1">
                 <span>{formatFileSize(progress.uploadedBytes)} / {formatFileSize(progress.totalBytes)}</span>
@@ -196,7 +238,7 @@ export function VideoUploadModal({ lesson, onClose, onUploaded }: { lesson: any;
             )}
             <button type="submit" disabled={uploading || !file} className="btn-primary flex items-center gap-2">
               {uploading ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
-              {uploading ? 'Uploading…' : canResume ? 'Resume' : 'Upload'}
+              {phase === 'compressing' ? 'Optimizing…' : uploading ? 'Uploading…' : canResume ? 'Resume' : 'Upload'}
             </button>
           </div>
         </form>

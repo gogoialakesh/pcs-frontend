@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
             <BrandLogo size={64} tone="light" />
           </Link>
           <h1 className="text-2xl font-bold text-white">Reset your password</h1>
-          <p className="text-slate-300 mt-1">We'll email you a link to choose a new one</p>
+          <p className="text-slate-300 mt-1">We&apos;ll email you a link to choose a new one</p>
         </div>
 
         <div className="card p-8 shadow-2xl">

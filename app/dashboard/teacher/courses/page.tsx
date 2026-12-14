@@ -88,7 +88,7 @@ export default function TeacherCourses() {
                             )}
                           </div>
                           <div>
-                            <Link href={`/dashboard/teacher/courses/${course.id}`} className="font-medium text-sm text-slate-900 hover:text-brand-600">
+                            <Link href={`/dashboard/teacher/courses/view?id=${course.id}`} className="font-medium text-sm text-slate-900 hover:text-brand-600">
                               {course.title}
                             </Link>
                             <CourseTypeBadge type={course.type} className="ml-2" />
@@ -116,7 +116,7 @@ export default function TeacherCourses() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Link href={`/dashboard/teacher/courses/${course.id}`} className="text-sm font-medium text-brand-600 hover:text-brand-700">
+                        <Link href={`/dashboard/teacher/courses/view?id=${course.id}`} className="text-sm font-medium text-brand-600 hover:text-brand-700">
                           Manage content →
                         </Link>
                       </td>

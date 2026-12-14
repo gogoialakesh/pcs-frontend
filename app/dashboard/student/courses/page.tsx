@@ -74,7 +74,7 @@ export default function StudentCourses() {
             {filtered.map((e) => {
               const pct = progress[e.course.id] ?? 0;
               return (
-                <Link key={e.id} href={`/dashboard/student/courses/${e.course.id}`} className="card card-hover overflow-hidden group">
+                <Link key={e.id} href={`/dashboard/student/courses/view?id=${e.course.id}`} className="card card-hover overflow-hidden group">
                   <div className="h-36 bg-gradient-to-br from-brand-600 to-brand-800 relative flex items-center justify-center">
                     {e.course.thumbnailUrl ? (
                       <img src={mediaUrl(e.course.thumbnailUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" />

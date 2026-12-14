@@ -244,7 +244,7 @@ function LoginForm() {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-slate-500">
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <Link href="/auth/register" className="text-brand-600 hover:text-brand-700 font-semibold">
                 Create one free
               </Link>

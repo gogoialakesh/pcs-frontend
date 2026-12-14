@@ -349,7 +349,7 @@ export default function MobileSimulatorDashboard() {
                       </div>
                       
                       <div className="bg-slate-900 text-green-400 p-2.5 rounded-lg font-mono text-[10px] break-all leading-tight">
-                        <div className="text-slate-500 mb-1">// Stored Secure License Token</div>
+                        <div className="text-slate-500 mb-1">{'// Stored Secure License Token'}</div>
                         {video.offlineLicenseToken}
                       </div>
                     </div>

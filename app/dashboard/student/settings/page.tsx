@@ -57,7 +57,7 @@ export default function StudentSettings() {
               <KeyRound size={20} />
             </div>
             <h2 className="font-semibold text-slate-900">Password</h2>
-            <p className="text-sm text-slate-500 mt-1 mb-4">We'll email you a secure link to set a new password.</p>
+            <p className="text-sm text-slate-500 mt-1 mb-4">We&apos;ll email you a secure link to set a new password.</p>
             <button onClick={sendPasswordReset} disabled={sendingReset || !email} className="btn-secondary">
               {sendingReset ? 'Sending...' : 'Send reset link'}
             </button>
